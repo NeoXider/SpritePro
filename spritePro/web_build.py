@@ -208,11 +208,8 @@ import game_entry
 
 async def main() -> None:
     game_entry.setup()
-    while True:
-        s.update(fill_color=({r}, {g}, {b}))
-        await asyncio.sleep(0)
-        if s.quit_requested():
-            break
+    # Кадр 60 FPS держится уступками браузеру, а не clock.tick: в pygbag tick ждёт вхолостую.
+    await s._web_frame_loop(lambda: s.update(fill_color=({r}, {g}, {b})), 60, should_stop=s.quit_requested)
 
 
 if __name__ == "__main__":

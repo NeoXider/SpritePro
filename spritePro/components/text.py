@@ -14,6 +14,13 @@ if TYPE_CHECKING:
 _FONT_CACHE: dict[tuple[str | None, int], pygame.font.Font] = {}
 
 
+def _as_text(value) -> str:
+    """Текст для отрисовки: строка как есть, None — пусто, остальное (числа и т.п.) — через str()."""
+    if isinstance(value, str):
+        return value
+    return "" if value is None else str(value)
+
+
 class TextSprite(Sprite):
     """Спрайт, отображающий текст со всеми базовыми механиками Sprite.
 
@@ -77,7 +84,7 @@ class TextSprite(Sprite):
         )
 
         # сохраняем параметры текста
-        self._text = text
+        self._text = _as_text(text)
         self._input_active = False
         self.color = color
         self.font_path = font_name
@@ -113,11 +120,12 @@ class TextSprite(Sprite):
         """Устанавливает новый текст спрайта.
 
         Args:
-            new_text (str): Новый текст для отображения.
+            new_text (str): Новый текст для отображения. Не строка (число, например счёт)
+                показывается через str(); None — пустая строка.
         """
-        if isinstance(new_text, str):
-            self._text = new_text
-            self.set_text()
+        # Раньше не-строка молча игнорировалась: `label.text = score` не менял надпись.
+        self._text = _as_text(new_text)
+        self.set_text()
 
     def input(self, k_delete: pygame.key = pygame.K_ESCAPE) -> str:
         """Обрабатывает ввод текста с клавиатуры.
@@ -151,7 +159,7 @@ class TextSprite(Sprite):
             TextSprite: self для цепочек вызовов.
         """
         if new_text is not None:
-            self._text = new_text
+            self._text = _as_text(new_text)
         self.set_font(self.font_path, self.font_size)
         return self
 

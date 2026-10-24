@@ -154,7 +154,7 @@ class Sprite(pygame.sprite.Sprite):
         self.mask = None
         self._active_tweens: List[object] = []
         self._zoom_cache_zoom: float | None = None
-        self._zoom_cache_image_id: int | None = None
+        self._zoom_cache_image: pygame.Surface | None = None
         self._zoom_cache_size: Tuple[int, int] | None = None
         self._zoom_cache_surface: pygame.Surface | None = None
 
@@ -473,28 +473,37 @@ class Sprite(pygame.sprite.Sprite):
             ValueError: Если указан неподдерживаемый якорь.
         """
         if isinstance(anchor, Anchor):
-            self.anchor_key = anchor
+            anchor_key = anchor
         elif isinstance(anchor, str):
             try:
-                self.anchor_key = Anchor(anchor.lower())
+                anchor_key = Anchor(anchor.lower())
             except ValueError:
-                self.anchor_key = Anchor.CENTER
+                anchor_key = Anchor.CENTER
         else:
-            self.anchor_key = Anchor.CENTER
-        anchor_key = str(self.anchor_key)
-        anchors = Anchor.MAP
-        if anchor_key not in anchors:
+            anchor_key = Anchor.CENTER
+        self.anchor_key = anchor_key
+        # Горячий путь (`sprite.position = ...` каждый кадр): член Anchor — это str со своим значением,
+        # поэтому ищется в MAP без str(); rect читается один раз.
+        attr = Anchor.MAP.get(anchor_key)
+        if attr is None:
             raise ValueError(f"Unsupported anchor {anchor!r}")
-        vec = _coerce_vector2(position, (0, 0))
+        if isinstance(position, tuple) and len(position) == 2:
+            x, y = position
+            target = (int(float(x)), int(float(y)))
+        else:
+            vec = _coerce_vector2(position, (0, 0))
+            target = (int(vec.x), int(vec.y))
         rect = self.rect.copy()
-        setattr(rect, anchors[anchor_key], (int(vec.x), int(vec.y)))
+        setattr(rect, attr, target)
         self.rect = rect
-        self._set_world_center(Vector2(self.rect.center))
-        self.start_pos_vector = Vector2(self.rect.center)
-        self.start_pos = (self.rect.centerx, self.rect.centery)
+        center = rect.center
+        self._set_world_center(Vector2(center))
+        self.start_pos_vector = Vector2(center)
+        self.start_pos = center
         if self.parent:
             self.local_offset = self.get_world_position() - self.parent.get_world_position()
-        self._update_children_world_positions()
+        if self.children:
+            self._update_children_world_positions()
         return self
 
     def get_position(self) -> Tuple[int, int]:
@@ -521,8 +530,9 @@ class Sprite(pygame.sprite.Sprite):
         Args:
             value (VectorInput): Новые координаты для текущего anchor.
         """
-        vec = _coerce_vector2(value, (0, 0))
-        self.set_position((int(vec.x), int(vec.y)), anchor=self.anchor)
+        # set_position сам приводит значение к целым координатам; лишний Vector2 здесь не нужен.
+        anchor_key = self.anchor_key
+        self.set_position(value, anchor=anchor_key if isinstance(anchor_key, Anchor) else self.anchor)
 
     @property
     def local_position(self) -> Tuple[int, int]:
@@ -1237,22 +1247,28 @@ class Sprite(pygame.sprite.Sprite):
             if not is_active:
                 return
         # Apply velocity (с накоплением дробного остатка, чтобы медленные
-        # спрайты со скоростью < 1 px/кадр не «замерзали» из-за int-усечения)
-        if self.velocity.x != 0 or self.velocity.y != 0:
-            self._vel_carry += self.velocity
-            dx = int(self._vel_carry.x)
-            dy = int(self._vel_carry.y)
+        # спрайты со скоростью < 1 px/кадр не «замерзали» из-за int-усечения).
+        # Горячий путь: метод зовётся для каждого спрайта каждый кадр, а rect/image у
+        # pygame-ce — свойства, поэтому они читаются в локальные переменные один раз.
+        velocity = self.velocity
+        if velocity.x != 0 or velocity.y != 0:
+            self._vel_carry += velocity
+            carry = self._vel_carry
+            dx = int(carry.x)
+            dy = int(carry.y)
             if dx or dy:
-                self._vel_carry.x -= dx
-                self._vel_carry.y -= dy
-                cx, cy = self.rect.center
-                self.rect.center = (cx + dx, cy + dy)
+                carry.x -= dx
+                carry.y -= dy
+                moved = self.rect
+                cx, cy = moved.center
+                moved.center = (cx + dx, cy + dy)
 
         # Resolve collisions automatically if targets are set
         if self.collision_targets is not None:
             self._resolve_collisions()
 
-        self._update_image()
+        if self._transform_dirty or self._color_dirty:
+            self._update_image()
 
         # Update collision mask if necessary
         if self._mask_dirty:
@@ -1263,47 +1279,48 @@ class Sprite(pygame.sprite.Sprite):
         if self.active:
             screen = screen or spritePro.screen
             if screen is not None:
-                screen_w = screen.get_width()
-                screen_h = screen.get_height()
+                screen_w, screen_h = screen.get_size()
+                rect = self.rect
+                image = self.image
                 if self.screen_space:
                     # Режим screen space: привязаны к экрану, не к камере — без зума и смещения, размер 1:1
                     if not (
-                        self.rect.right <= 0
-                        or self.rect.bottom <= 0
-                        or self.rect.left >= screen_w
-                        or self.rect.top >= screen_h
+                        rect.right <= 0
+                        or rect.bottom <= 0
+                        or rect.left >= screen_w
+                        or rect.top >= screen_h
                     ):
-                        screen.blit(self.image, self.rect)
+                        screen.blit(image, rect)
                 else:
                     game = spritePro.get_game()
                     camera = game.camera
                     zoom = game.camera_zoom
                     if zoom == 1.0:
-                        draw_x = self.rect.x - int(camera.x)
-                        draw_y = self.rect.y - int(camera.y)
+                        draw_x = rect.x - int(camera.x)
+                        draw_y = rect.y - int(camera.y)
                         if not (
-                            draw_x + self.rect.width <= 0
-                            or draw_y + self.rect.height <= 0
+                            draw_x + rect.width <= 0
+                            or draw_y + rect.height <= 0
                             or draw_x >= screen_w
                             or draw_y >= screen_h
                         ):
-                            screen.blit(self.image, (draw_x, draw_y))
+                            screen.blit(image, (draw_x, draw_y))
                     else:
-                        cx = screen.get_width() / 2
-                        cy = screen.get_height() / 2
-                        screen_x = (self.rect.x - camera.x) * zoom + cx * (1 - zoom)
-                        screen_y = (self.rect.y - camera.y) * zoom + cy * (1 - zoom)
-                        w, h = self.image.get_size()
+                        cx = screen_w / 2
+                        cy = screen_h / 2
+                        screen_x = (rect.x - camera.x) * zoom + cx * (1 - zoom)
+                        screen_y = (rect.y - camera.y) * zoom + cy * (1 - zoom)
+                        w, h = image.get_size()
                         if w < 1 or h < 1:
                             draw_x = int(screen_x)
                             draw_y = int(screen_y)
                             if not (
-                                draw_x + self.rect.width <= 0
-                                or draw_y + self.rect.height <= 0
+                                draw_x + rect.width <= 0
+                                or draw_y + rect.height <= 0
                                 or draw_x >= screen_w
                                 or draw_y >= screen_h
                             ):
-                                screen.blit(self.image, (draw_x, draw_y))
+                                screen.blit(image, (draw_x, draw_y))
                         else:
                             scaled_w = max(1, int(w * zoom))
                             scaled_h = max(1, int(h * zoom))
@@ -1317,24 +1334,27 @@ class Sprite(pygame.sprite.Sprite):
                             ):
                                 pass
                             else:
-                                image_id = id(self.image)
+                                # Кэш сверяется по самой поверхности, а не по id(): id освобождённой
+                                # картинки достаётся новой, и кэш отдал бы чужое уменьшенное изображение.
                                 cache_hit = (
                                     self._zoom_cache_surface is not None
                                     and self._zoom_cache_zoom == zoom
-                                    and self._zoom_cache_image_id == image_id
+                                    and self._zoom_cache_image is image
                                     and self._zoom_cache_size == (scaled_w, scaled_h)
                                 )
                                 if cache_hit:
                                     scaled = self._zoom_cache_surface
                                 else:
-                                    scaled = pygame.transform.smoothscale(self.image, (scaled_w, scaled_h))
+                                    scaled = pygame.transform.smoothscale(image, (scaled_w, scaled_h))
                                     self._zoom_cache_zoom = zoom
-                                    self._zoom_cache_image_id = image_id
+                                    self._zoom_cache_image = image
                                     self._zoom_cache_size = (scaled_w, scaled_h)
                                     self._zoom_cache_surface = scaled
                                 screen.blit(scaled, (draw_x, draw_y))
-        self._sync_local_offset()
-        self._update_children_world_positions()
+        if self.parent:
+            self._sync_local_offset()
+        if self.children:
+            self._update_children_world_positions()
 
     def _update_image(self):
         """Updates the sprite image with all visual effects applied."""
@@ -1377,7 +1397,7 @@ class Sprite(pygame.sprite.Sprite):
                 self.image.fill(self._color, special_flags=pygame.BLEND_RGBA_MULT)
 
             self._zoom_cache_zoom = None
-            self._zoom_cache_image_id = None
+            self._zoom_cache_image = None
             self._zoom_cache_size = None
             self._zoom_cache_surface = None
             self._color_dirty = False

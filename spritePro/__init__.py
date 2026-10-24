@@ -24,12 +24,13 @@ SpritePro — высокоуровневый мультиплатформенн�
 
 from __future__ import annotations
 
-__version__ = "3.13.0"
+__version__ = "3.13.1"
 
 import inspect
 import logging
 import os
 import sys
+import time
 from typing import Callable, List
 
 import pygame
@@ -1308,6 +1309,31 @@ def _emit_resize_event(force: bool = True) -> None:
     _context.dispatch_resize_event(force=force)
 
 
+async def _web_frame_loop(
+    frame: Callable[[], object], fps: int, should_stop: Callable[[], bool] | None = None
+) -> None:
+    """Веб-цикл (s.run() и main.py из web_build): кадр, затем уступки браузеру до конца кадра fps.
+
+    Одна уступка (asyncio.sleep(0)) — один кадр браузера, поэтому кадр fps дожидается уступками; четверть
+    кадра не ждём — точнее одного кадра браузера всё равно не выйдет (60 FPS на мониторе 60/120 Гц).
+    Пока цикл идёт, update() не передаёт fps в clock.tick: в pygbag тот ждёт кадр вхолостую (поток занят
+    на 100 %, кадров меньше). fps <= 0 — без ограничения, по кадру браузера."""
+    import asyncio
+
+    _context._web_paced = True
+    try:
+        while should_stop is None or not should_stop():
+            started = time.perf_counter()
+            frame()
+            await asyncio.sleep(0)
+            if fps and fps > 0:
+                due = started + 0.75 / fps
+                while time.perf_counter() < due:
+                    await asyncio.sleep(0)
+    finally:
+        _context._web_paced = False
+
+
 def run(
     setup: Callable[[], object] | None = None,
     *,
@@ -1462,9 +1488,8 @@ def run(
             import asyncio
 
             async def _run_web() -> None:
-                while True:
-                    update(fps=fps, fill_color=fill_color)
-                    await asyncio.sleep(0)
+                # Темп fps держим уступками браузеру, а не tick(fps): см. _web_frame_loop.
+                await _web_frame_loop(lambda: update(fps=fps, fill_color=fill_color), fps)
 
             coro = _run_web()
             try:

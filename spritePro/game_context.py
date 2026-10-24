@@ -154,6 +154,9 @@ class GameContext:
         self.WH: Vector2 = Vector2()
         self.WH_C: Vector2 = Vector2()
         self.clock = pygame.time.Clock()
+        # True, пока кадры отмеряет веб-цикл s.run() уступками браузеру: тогда tick() только меряет
+        # время. tick(fps) в pygbag ждёт кадр вхолостую — поток занят на 100 %, кадров меньше.
+        self._web_paced: bool = False
         self.dt: float = 0.0
         self.frame_count: int = 0
         self.time_since_start: float = 0.0
@@ -694,7 +697,7 @@ class GameContext:
         """
         if fps >= 0 and fps != self.fps:
             self.fps = fps
-        self.dt = self.clock.tick(self.fps) / 1000.0
+        self.dt = self.clock.tick(0 if self._web_paced else self.fps) / 1000.0
         cpu_started_ns = time.perf_counter_ns()
         dt_ms = self.dt * 1000.0
         self.frame_count += 1
