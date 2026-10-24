@@ -126,3 +126,30 @@ def test_web_build_main_paces_frames_without_busy_tick(tmp_path):
     ast.parse(source)
     assert "_web_frame_loop" in source and "should_stop=s.quit_requested" in source
     assert "asyncio.sleep(0)" not in source
+
+
+@pytest.mark.parametrize("hz, fps", [(75.0, 30), (144.0, 60), (60.0, 60), (120.0, 30)])
+def test_web_frame_loop_holds_fps_on_coarse_screen_refresh(monkeypatch, hz, fps):
+    """Уступка возобновляется на следующем обновлении экрана: средний fps всё равно держится расписанием."""
+    import math
+
+    clock = {"now": 0.0}
+    period = 1.0 / hz
+
+    async def vsync_sleep(_seconds):
+        clock["now"] = (math.floor(clock["now"] / period + 1e-9) + 1) * period
+
+    monkeypatch.setattr(asyncio, "sleep", vsync_sleep)
+    monkeypatch.setattr(s.time, "perf_counter", lambda: clock["now"])
+    frames = []
+
+    def frame():
+        frames.append(clock["now"])
+        clock["now"] += 0.004  # работа кадра
+
+    coro = s._web_frame_loop(frame, fps, should_stop=lambda: clock["now"] >= 3.0)
+    with pytest.raises(StopIteration):
+        coro.send(None)  # фейковые уступки не приостанавливают корутину
+    measured = [t for t in frames if t >= 1.0]
+    got = len(measured) / (measured[-1] - measured[0])
+    assert abs(got - fps) <= 2, f"{hz} Гц, fps={fps}: {got:.1f} кадров в секунду"

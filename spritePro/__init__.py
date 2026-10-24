@@ -1312,26 +1312,38 @@ def _emit_resize_event(force: bool = True) -> None:
 async def _web_frame_loop(
     frame: Callable[[], object], fps: int, should_stop: Callable[[], bool] | None = None
 ) -> None:
-    """Веб-цикл (s.run() и main.py из web_build): кадр, затем уступки браузеру до конца кадра fps.
+    """Веб-цикл (s.run() и main.py из web_build): кадр, затем уступки браузеру до слота следующего кадра.
 
-    Одна уступка (asyncio.sleep(0)) — один кадр браузера, поэтому кадр fps дожидается уступками; четверть
-    кадра не ждём — точнее одного кадра браузера всё равно не выйдет (60 FPS на мониторе 60/120 Гц).
-    Пока цикл идёт, update() не передаёт fps в clock.tick: в pygbag тот ждёт кадр вхолостую (поток занят
-    на 100 %, кадров меньше). fps <= 0 — без ограничения, по кадру браузера."""
+    Одна уступка (asyncio.sleep(0)) — один кадр экрана, поэтому кадр fps дожидается уступками. Слоты идут
+    расписанием (`next_due += 1/fps`), а не «кадр от начала»: обновления экрана грубые, и отсчёт от начала
+    кадра с допуском давал, например, 38 кадров вместо 30 на 75 Гц. Расписание держит средний fps и при
+    частоте экрана, не кратной fps; отставание больше кадра — расписание заново. Пока цикл идёт, update()
+    не передаёт fps в clock.tick: в pygbag тот ждёт кадр вхолостую (поток занят на 100 %, кадров меньше).
+    fps <= 0 — без ограничения, по кадру браузера."""
     import asyncio
 
+    budget = 1.0 / fps if fps and fps > 0 else 0.0
+    next_due = 0.0
     _context._web_paced = True
     try:
         while should_stop is None or not should_stop():
-            started = time.perf_counter()
             frame()
             await asyncio.sleep(0)
-            if fps and fps > 0:
-                due = started + 0.75 / fps
-                while time.perf_counter() < due:
+            if not budget:
+                continue
+            now = time.perf_counter()
+            if next_due and now - next_due <= budget:
+                while now < next_due - _WEB_FRAME_EARLY:
                     await asyncio.sleep(0)
+                    now = time.perf_counter()
+                next_due += budget
+            else:
+                next_due = now + budget
     finally:
         _context._web_paced = False
+
+
+_WEB_FRAME_EARLY = 0.002  # кадр может начаться чуть раньше своего слота: обновления экрана грубые
 
 
 def run(
