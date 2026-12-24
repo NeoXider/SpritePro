@@ -6,7 +6,7 @@ from pygame.math import Vector2
 import spritePro
 from .resources import resource_cache
 from .angle_utils import angle_to_point
-from .constants import Anchor
+from .constants import Anchor, resolve_anchor
 from .components.tween import TweenHandle, Ease
 from .tween_presets import (
     tween_position,
@@ -391,12 +391,7 @@ class Sprite(pygame.sprite.Sprite):
     @property
     def anchor(self) -> Anchor:
         """Текущий якорь позиционирования."""
-        if isinstance(self.anchor_key, Anchor):
-            return self.anchor_key
-        try:
-            return Anchor(str(self.anchor_key))
-        except ValueError:
-            return Anchor.CENTER
+        return resolve_anchor(self.anchor_key)
 
     @anchor.setter
     def anchor(self, value: str | Anchor) -> None:
@@ -405,10 +400,7 @@ class Sprite(pygame.sprite.Sprite):
         if isinstance(value, Anchor):
             self.anchor_key = value
         elif isinstance(value, str):
-            try:
-                self.anchor_key = Anchor(value.lower())
-            except ValueError:
-                self.anchor_key = Anchor.CENTER
+            self.anchor_key = resolve_anchor(value)
         else:
             self.anchor_key = Anchor.CENTER
         if hasattr(self, "rect"):
@@ -475,10 +467,7 @@ class Sprite(pygame.sprite.Sprite):
         if isinstance(anchor, Anchor):
             anchor_key = anchor
         elif isinstance(anchor, str):
-            try:
-                anchor_key = Anchor(anchor.lower())
-            except ValueError:
-                anchor_key = Anchor.CENTER
+            anchor_key = resolve_anchor(anchor)
         else:
             anchor_key = Anchor.CENTER
         self.anchor_key = anchor_key

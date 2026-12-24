@@ -362,22 +362,15 @@ class ParticleEmitter:
             anchor (str | Anchor, optional): Якорь для позиционирования. По умолчанию Anchor.CENTER.
         """
         # Import Anchor here to avoid circular imports
-        from .constants import Anchor as AnchorConst
+        from .constants import Anchor as AnchorConst, resolve_anchor
 
         # Handle anchor positioning same as Sprite
         if anchor is None:
             anchor = AnchorConst.CENTER
 
-        if isinstance(anchor, AnchorConst):
-            anchor_key = str(anchor)
-        elif isinstance(anchor, str):
-            anchor_key = anchor.lower()
-        else:
-            anchor_key = str(AnchorConst.CENTER)
-
         # Store position with anchor info for future use
         self._position = position
-        self._anchor = anchor_key
+        self._anchor = str(resolve_anchor(anchor))
 
     def get_position(self) -> Optional[Tuple[float, float] | Vector2]:
         """Получает текущую позицию эмиттера.

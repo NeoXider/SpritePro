@@ -5,6 +5,11 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.13.2]
+
+### Fixed
+- 🔗 **Строковый `anchor` теперь распознаётся корректно** — `anchor="TOP_LEFT"` (имя enum, регистр как в коде) и `anchor="top_left"` больше не молча деградировали до `Anchor.CENTER`: добавлена `resolve_anchor()` в `spritePro.constants`; используется она в `Sprite.anchor` (геттер/сеттер), `Sprite.set_position()` и в `ParticleEmitter.set_position()`. Неизвестный якорь теперь вызывает `ValueError` вместо тихого fallback.
+
 ## [3.13.1]
 
 ### Fixed

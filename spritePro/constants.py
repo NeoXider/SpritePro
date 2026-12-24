@@ -41,6 +41,32 @@ Anchor.MAP = {str(item): str(item) for item in Anchor}
 Anchor.ALL = tuple(Anchor.MAP.keys())
 
 
+def resolve_anchor(value: "Anchor | str") -> "Anchor":
+    """Разрешает якорь из enum-члена, строки значения ('topleft') или имени ('TOP_LEFT', 'top_left').
+
+    Args:
+        value: Anchor, строка значения или имя якоря.
+
+    Returns:
+        Anchor: Найденный член enum.
+
+    Raises:
+        ValueError: Если якорь не распознан.
+    """
+    if isinstance(value, Anchor):
+        return value
+    if isinstance(value, str):
+        try:
+            return Anchor(value)
+        except ValueError:
+            pass
+        try:
+            return Anchor[value.upper()]
+        except KeyError:
+            pass
+    raise ValueError(f"Unsupported anchor: {value!r}")
+
+
 class FillDirection(str, Enum):
     """Константы для направлений заполнения полос прогресса.
 
