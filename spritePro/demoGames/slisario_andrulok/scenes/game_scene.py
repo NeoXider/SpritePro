@@ -11,6 +11,8 @@
   отключившихся хост убирает событием player_left.
 """
 
+from __future__ import annotations
+
 import random
 import time
 

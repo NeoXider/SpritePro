@@ -59,7 +59,7 @@ import spritePro as s
 
    pip install -e .
    ```
-   Зависимости заданы в `pyproject.toml` (pygame).
+   Зависимости заданы в `pyproject.toml`. CI проверяет CPython 3.9–3.15.
 
 3. Pre-commit (если в репозитории есть `.pre-commit-config.yaml`):
    ```bash

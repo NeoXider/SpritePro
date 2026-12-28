@@ -1,10 +1,10 @@
 # SpritePro
 
-A high-level 2D game framework for Python (on top of pygame). Desktop, web and mobile from one codebase.
+A high-level 2D game framework for Python. Desktop, web and mobile from one codebase.
 
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.9%E2%80%933.15-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Open%20Source-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-3.12.1-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-3.13.3-green.svg)](CHANGELOG.md)
 
 ![SpritePro](assets/spritepro-banner.png)
 
@@ -18,7 +18,14 @@ A high-level 2D game framework for Python (on top of pygame). Desktop, web and m
 pip install spritepro
 ```
 
-For mobile: `pip install "spritepro[kivy]"`
+The desktop package supports CPython 3.9 through 3.15. Installation selects
+pygame on Python 3.9–3.13 and pygame-ce on Python 3.14 and newer. Both use the
+same `import pygame` module name. If an environment contains both distributions,
+use a new virtual environment so their files do not overlap.
+
+For mobile, install `spritepro[kivy]` on a Python version for which Kivy provides
+a wheel for your platform. On Windows, Kivy 2.3.2 wheels are available through
+Python 3.14. For browser builds, see [the Pygbag guide](docs/builds/building_web.md).
 
 Project template: `python -m spritePro.cli --create` (minimal: `--create --simple`)
 

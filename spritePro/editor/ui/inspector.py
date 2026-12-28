@@ -1,5 +1,7 @@
 """Панель свойств (инспектор) справа."""
 
+from __future__ import annotations
+
 import os
 
 import pygame

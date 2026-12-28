@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable, Optional, Sequence, Tuple, Any
+from typing import Callable, Optional, Sequence, Tuple, Any, Union
 import math
 import random
 
@@ -10,7 +10,7 @@ from .components.tween import Tween, EasingType
 from .constants import Anchor
 
 
-VectorInput = Sequence[float] | Vector2 | Tuple[int, int]
+VectorInput = Union[Sequence[float], Vector2, Tuple[int, int]]
 ColorInput = Tuple[int, int, int]
 
 

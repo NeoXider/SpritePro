@@ -1,5 +1,7 @@
 """Demo showcasing parent/child sprites with movement and visibility toggles."""
 
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 import random

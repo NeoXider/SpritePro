@@ -1,5 +1,7 @@
 """Змейка локального игрока: движение за курсором, рост, состояние для сети."""
 
+from __future__ import annotations
+
 import math
 import random
 

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import random
-from typing import Sequence
+from typing import Sequence, Union
 
 from pygame.math import Vector2
 
 
-VectorInput = Sequence[float] | Vector2
+VectorInput = Union[Sequence[float], Vector2]
 
 
 class CameraShake:

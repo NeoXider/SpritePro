@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 from typing import Tuple, Optional, Union, Sequence, List, TYPE_CHECKING
 import pygame

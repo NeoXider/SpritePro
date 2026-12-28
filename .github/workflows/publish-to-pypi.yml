@@ -5,10 +5,17 @@ on:
     types: [published]
 
 jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
   build-and-publish:
+    needs: test
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
+      contents: read
       id-token: write  # Это необходимо для доверенной публикации
 
     steps:

@@ -1,6 +1,5 @@
 """Тесты мультиплеера: relay, пинг, счётчики трафика (headless, loopback)."""
 
-import random
 import time
 
 import pytest
@@ -30,23 +29,26 @@ def _make_ctx(net, role, server=None, ping_interval=0.05):
 
 @pytest.fixture()
 def net_env():
-    """Локальный сервер + фабрика клиентов на случайном порту, с автозакрытием."""
-    port = random.randint(20000, 30000)
-    server = NetServer(host="127.0.0.1", port=port, name="test_server")
+    """Локальный сервер и клиенты на свободном порту, назначенном ОС."""
+    server = NetServer(host="127.0.0.1", port=0, name="test_server")
     server.start()
     clients = []
 
-    def make_client(name="test_client"):
-        client = NetClient("127.0.0.1", port, name=name)
-        client.connect(max_attempts=20, retry_delay=0.1)
-        clients.append(client)
-        return client
+    try:
+        assert _wait_until(lambda: server._server is not None), "TCP-сервер не запустился"
+        port = server._server.getsockname()[1]
 
-    yield server, make_client
+        def make_client(name="test_client"):
+            client = NetClient("127.0.0.1", port, name=name)
+            clients.append(client)
+            client.connect(max_attempts=20, retry_delay=0.1)
+            return client
 
-    for client in clients:
-        client.close()
-    server.stop()
+        yield server, make_client
+    finally:
+        for client in clients:
+            client.close()
+        server.stop()
 
 
 def _drain_events(client, events):

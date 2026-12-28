@@ -4,6 +4,8 @@
 клиенты видят их через bot_state как NetSnakeView.
 """
 
+from __future__ import annotations
+
 import math
 import random
 

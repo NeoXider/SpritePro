@@ -24,7 +24,7 @@ SpritePro — высокоуровневый мультиплатформенн�
 
 from __future__ import annotations
 
-__version__ = "3.13.2"
+__version__ = "3.13.3"
 
 import inspect
 import logging

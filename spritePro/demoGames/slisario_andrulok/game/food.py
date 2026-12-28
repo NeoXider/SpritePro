@@ -5,6 +5,8 @@
 синхронизирует её через события food_eaten и снапшоты food_state.
 """
 
+from __future__ import annotations
+
 import random
 import time
 

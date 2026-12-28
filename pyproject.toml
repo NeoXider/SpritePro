@@ -1,31 +1,35 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "spritepro"
-version = "3.13.2"
+version = "3.13.3"
 authors = [
   { name="NeoXider", email="neoxider@gmail.com" },
 ]
 description = "A high-level cross-platform 2D game framework for Python with desktop, web, and mobile workflows."
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.9"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Games/Entertainment",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "pygame>=2.0.0",
+    "pygame>=2.0.0; python_version < '3.14'",
+    "pygame-ce>=2.5.8; python_version >= '3.14'",
     "pymunk>=6.0.0",
 ]
 
@@ -44,7 +48,7 @@ spritepro = "spritePro.cli:main"
 include = ["spritePro*"]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py39"
 line-length = 100
 
 [tool.ruff.lint]

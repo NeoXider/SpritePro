@@ -1,5 +1,7 @@
 # text_sprite.py
 
+from __future__ import annotations
+
 import pygame
 from pathlib import Path
 from typing import Tuple, Optional, Union, TYPE_CHECKING

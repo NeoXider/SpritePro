@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from typing import Sequence, Union
 
 from pygame.math import Vector2
 
 
-VectorInput = Sequence[float] | Vector2
+VectorInput = Union[Sequence[float], Vector2]
 
 
 def angle_to_point(origin: VectorInput, target: VectorInput, offset: float = 0.0) -> float:
