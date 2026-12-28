@@ -82,9 +82,17 @@ def test_counters_grow_thread_safe(net_env):
     c2 = make_client("c2")
     assert _wait_until(lambda: server.clients_count == 2)
 
+    # The receiver also counts the assign_id handshake. Compare the increase
+    # after both handshakes so we wait for all five game messages.
+    assert _wait_until(lambda: c1.get_stats()["messages_received"] == 1
+                      and c2.get_stats()["messages_received"] == 1
+                      and server.get_stats()["messages_sent"] == 2)
+    sent_before = server.get_stats()["messages_sent"]
+    received_before = c2.get_stats()["messages_received"]
     for i in range(5):
         c1.send("tick", {"i": i})
-    assert _wait_until(lambda: c2.get_stats()["messages_received"] >= 5)
+    assert _wait_until(lambda: c2.get_stats()["messages_received"] == received_before + 5
+                      and server.get_stats()["messages_sent"] == sent_before + 5)
 
     c1_stats = c1.get_stats()
     assert c1_stats["messages_sent"] >= 5

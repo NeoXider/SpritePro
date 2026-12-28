@@ -4,7 +4,7 @@ A high-level 2D game framework for Python. Desktop, web and mobile from one code
 
 [![Python](https://img.shields.io/badge/Python-3.9%E2%80%933.15-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Open%20Source-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-3.13.3-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-3.13.4-green.svg)](CHANGELOG.md)
 
 ![SpritePro](assets/spritepro-banner.png)
 
